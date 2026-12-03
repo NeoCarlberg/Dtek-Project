@@ -7,8 +7,10 @@
 #define TILE     16          /* the grid is 20 x 15 squares */
 #define COLS     (SCREEN_W / TILE)
 #define ROWS     (SCREEN_H / TILE)
-
 #define BLACK    0x00
+#define T_GRASS 0
+#define T_ROAD  1
+
 
 /* from input.c */
 void input_init(void);
@@ -23,6 +25,12 @@ extern const char *car[16];
 
 volatile unsigned char *vga = (volatile unsigned char *) 0x08000000;
 volatile int *timer = (volatile int *) 0x04000020;
+
+unsigned char map[COLS] = {
+    T_GRASS, T_GRASS, T_ROAD, T_ROAD, T_GRASS, T_GRASS, T_GRASS, T_ROAD,
+    T_ROAD,  T_ROAD,  T_GRASS, T_GRASS, T_GRASS, T_ROAD, T_ROAD, T_GRASS,
+    T_GRASS, T_GRASS, T_GRASS, T_GRASS,
+};
 
 /* boot.S jumps here on an interrupt. Not used yet. */
 void handle_interrupt(unsigned cause) {}
@@ -51,6 +59,9 @@ unsigned char sprite_color(char c, unsigned char bg) {
         case 'Y': return 0xFC;   /* yellow */
         case 'B': return 0x13;   /* window glass */
         case 'K': return 0x49;   /* gray */
+        case 'T': return 0x14;   /* grass */
+        case 'U': return 0x18;   /* light grass */
+        case 'A': return 0x25;   /* asphalt */
         default:  return bg;     /* '.' = background */
     }
 }
@@ -61,9 +72,21 @@ void draw_sprite(const char *sprite[16], int col, int row,
     for (int y = 0; y < 16; y++)
         for (int x = 0; x < 16; x++) {
             char c = sprite[y][flip ? 15 - x : x];
+            if (c == '.') continue;
             vga[(row * TILE + y) * SCREEN_W + col * TILE + x] = sprite_color(c, bg);
         }
 }
+
+void draw_map_tile(int col, int row) {
+    draw_sprite(map[col] == T_ROAD ? road : grass, col, row, 0);
+}
+
+void draw_map(void) {
+    for (int row = 0; row < ROWS; row++)
+        for (int col = 0; col < COLS; col++)
+            draw_map_tile(col, row);
+}
+
 
 /* ---------- timer ---------- */
 
