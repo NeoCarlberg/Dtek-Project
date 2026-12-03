@@ -7,8 +7,10 @@
 #define TILE     16          /* the grid is 20 x 15 squares */
 #define COLS     (SCREEN_W / TILE)
 #define ROWS     (SCREEN_H / TILE)
-
 #define BLACK    0x00
+#define T_GRASS 0
+#define T_ROAD  1
+
 
 /* from input.c */
 void input_init(void);
@@ -20,9 +22,17 @@ int btn_right(void);
 /* from sprites.c */
 extern const char *frog[16];
 extern const char *car[16];
+extern const char *road[16];
+extern const char *grass[16];
 
 volatile unsigned char *vga = (volatile unsigned char *) 0x08000000;
 volatile int *timer = (volatile int *) 0x04000020;
+
+unsigned char map[COLS] = {
+    T_GRASS, T_GRASS, T_ROAD, T_ROAD, T_GRASS, T_GRASS, T_GRASS, T_ROAD,
+    T_ROAD,  T_ROAD,  T_GRASS, T_GRASS, T_GRASS, T_ROAD, T_ROAD, T_GRASS,
+    T_GRASS, T_GRASS, T_GRASS, T_GRASS,
+};
 
 /* boot.S jumps here on an interrupt. Not used yet. */
 void handle_interrupt(unsigned cause) {}
@@ -40,7 +50,7 @@ void draw_tile(int col, int row, unsigned char color) {
 }
 
 /* turn a sprite letter into a VGA color (RRRGGGBB format) */
-unsigned char sprite_color(char c, unsigned char bg) {
+unsigned char sprite_color(char c) {
     switch (c) {
         case 'G': return 0x1C;   /* green */
         case 'D': return 0x0C;   /* dark green */
@@ -51,19 +61,33 @@ unsigned char sprite_color(char c, unsigned char bg) {
         case 'Y': return 0xFC;   /* yellow */
         case 'B': return 0x13;   /* window glass */
         case 'K': return 0x49;   /* gray */
-        default:  return bg;     /* '.' = background */
+        case 'T': return 0x14;   /* grass */
+        case 'U': return 0x18;   /* light grass */
+        case 'A': return 0x25;   /* asphalt */
+        default:  return 0x00;     /* '.' = background */
     }
 }
 
 /* draw a 16x16 sprite on grid square (col, row); flip = 1 mirrors it */
-void draw_sprite(const char *sprite[16], int col, int row,
-                 unsigned char bg, int flip) {
+void draw_sprite(const char *sprite[16], int col, int row, int flip) {
     for (int y = 0; y < 16; y++)
         for (int x = 0; x < 16; x++) {
             char c = sprite[y][flip ? 15 - x : x];
-            vga[(row * TILE + y) * SCREEN_W + col * TILE + x] = sprite_color(c, bg);
+            if (c == '.') continue;
+            vga[(row * TILE + y) * SCREEN_W + col * TILE + x] = sprite_color(c);
         }
 }
+
+void draw_map_tile(int col, int row) {
+    draw_sprite(map[col] == T_ROAD ? road : grass, col, row, 0);
+}
+
+void draw_map(void) {
+    for (int row = 0; row < ROWS; row++)
+        for (int col = 0; col < COLS; col++)
+            draw_map_tile(col, row);
+}
+
 
 /* ---------- timer ---------- */
 
@@ -89,8 +113,9 @@ int main(void) {
     input_init();
     timer_init();
 
-    draw_rect(0, 0, SCREEN_W, SCREEN_H, BLACK);
-    draw_sprite(frog, px, py, BLACK, 0);
+    draw_map();
+    draw_sprite(frog, px, py, 0);
+    draw_sprite(car, 2, 5, 0); /* TEST CAR*/
 
     while (1) {
         if (!timer_tick()) continue;    /* wait for the next tick */
@@ -100,12 +125,12 @@ int main(void) {
         int pressed = up || down || left || right;
 
         if (pressed && !was_pressed) {  /* one hop per press */
-            draw_tile(px, py, BLACK);   /* erase old position */
+            draw_map_tile(px, py);   /* erase old position */
             if (up && py > 0)           py--;
             if (down && py < ROWS - 1)  py++;
             if (left && px > 0)         px--;
             if (right && px < COLS - 1) px++;
-            draw_sprite(frog, px, py, BLACK, 0);
+            draw_sprite(frog, px, py, 0);
         }
         was_pressed = pressed;
     }
