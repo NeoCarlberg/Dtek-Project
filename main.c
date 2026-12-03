@@ -27,7 +27,7 @@ volatile int *timer = (volatile int *) 0x04000020;
 /* boot.S jumps here on an interrupt. Not used yet. */
 void handle_interrupt(unsigned cause) {}
 
-/* ---------- drawing ---------- */
+/* drawing */
 
 void draw_rect(int x, int y, int w, int h, unsigned char color) {
     for (int row = y; row < y + h; row++)
