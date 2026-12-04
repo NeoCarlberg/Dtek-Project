@@ -11,6 +11,7 @@ static unsigned char sprite_color(char c) {
         case 'W': return 0xFF;   /* white */
         case 'X': return 0x00;   /* black */
         case 'R': return 0xE0;   /* red */
+        case 'N': return 0x03;   /* blue */
         case 'Y': return 0xFC;   /* yellow */
         case 'B': return 0x13;   /* window glass */
         case 'K': return 0x49;   /* gray */
