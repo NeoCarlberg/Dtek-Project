@@ -1,7 +1,4 @@
-/* score.c - shows the score on the 7-segment displays
- * show_score written by Neo Carlberg
- * table[] and set_displays() are from lab 3
- */
+/* score.c, shows the score on the 7-segment displays */
 
 /* lab 3: segment patterns for 0-9 */
 static const int table[10] = {

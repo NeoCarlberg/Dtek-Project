@@ -1,8 +1,4 @@
-/* 16x16 top-view sprites, one letter per pixel
- *
- * Letters: G green, D dark green, L light green, W white, X black,
- *          R red, Y yellow, B window glass, K gray, . background
- */
+/* 16x16 sprites */
 
 const char *frog[16] = {
     ".DD.............",
