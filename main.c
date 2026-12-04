@@ -19,6 +19,9 @@ int btn_down(void);
 int btn_left(void);
 int btn_right(void);
 
+/* from score */
+void show_score(int score);
+
 /* from sprites.c */
 extern const char *frog[16];
 extern const char *car[16];
@@ -106,9 +109,11 @@ int timer_tick(void) {                  /* 1 every 0.1 s, else 0 */
 /* ---------- game ---------- */
 
 int main(void) {
-    int px = 1;          /* left edge */            
-    int py = ROWS / 2;   /* middle row */               
+    int px = 1;          /* left edge */
+    int py = ROWS / 2;   /* middle row */
     int was_pressed = 0;
+    int score = 0;                         /* NEW */
+    int best_col = px;   /* furthest column reached so far */
 
     input_init();
     timer_init();
@@ -116,6 +121,7 @@ int main(void) {
     draw_map();
     draw_sprite(frog, px, py, 0);
     draw_sprite(car, 2, 5, 0); /* TEST CAR*/
+    show_score(score);                     /* NEW: 000000 at start */
 
     while (1) {
         if (!timer_tick()) continue;    /* wait for the next tick */
@@ -131,6 +137,12 @@ int main(void) {
             if (left && px > 0)         px--;
             if (right && px < COLS - 1) px++;
             draw_sprite(frog, px, py, 0);
+
+            if (px > best_col) {           /* NEW: beat the record? */
+                best_col = px;
+                score++;
+                show_score(score);
+            }
         }
         was_pressed = pressed;
     }
