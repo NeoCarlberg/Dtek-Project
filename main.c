@@ -5,8 +5,9 @@
 #include "graphics.h"
 #include "entities.h"
 #include "world.h"
+#include "vehicles.h"
 
-#define SCROLL_TICKS 10
+#define SCROLL_TICKS 20
 
 /* from input.c */
 void input_init(void);
@@ -47,6 +48,7 @@ int main(void) {
     int score = 0;
     int best = px;         /* furthest distance reached (scrolled + px) */
     int ticks = 0;
+    
 
     input_init();
     timer_init();
@@ -58,9 +60,11 @@ int main(void) {
         count++;
     world_seed(count);
     world_generate();
+    vehicles_init();
     int was_pressed = 1;   /* the start press shouldn't make the frog hop */
 
     draw_map();
+    vehicles_draw();
     draw_sprite(frog_dir[face], px, py, 0);
     show_score(score);
 
@@ -72,6 +76,7 @@ int main(void) {
         if (ticks >= SCROLL_TICKS) {
             ticks = 0;
             world_scroll();
+            vehicles_scroll();
             scrolled++;
             px--;
             if (px < 0) {
@@ -80,9 +85,12 @@ int main(void) {
                 px = 0;
             }
             draw_map();
+            vehicles_draw();
             draw_sprite(frog_dir[face], px, py, 0);
         }
 
+        vehicles_update(); 
+        
         /* frog moves on input */
         int up = btn_up(), down = btn_down();
         int left = btn_left(), right = btn_right();
