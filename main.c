@@ -1,9 +1,12 @@
 /* main.c - road crossing game for the DTEK-V board
  * Written by Neo Carlberg and Adam Wahren
+ * (scrolling and distance scoring written with help from Claude)
  */
 #include "graphics.h"
 #include "entities.h"
+#include "world.h"
 
+#define SCROLL_COL 6   /* frog walks to this column, then the world scrolls */
 
 /* from input.c */
 void input_init(void);
@@ -12,11 +15,13 @@ int btn_down(void);
 int btn_left(void);
 int btn_right(void);
 
+/* from score.c */
+void show_score(int score);
+
 volatile int *timer = (volatile int *) 0x04000020;
 
 /* boot.S jumps here on an interrupt. Not used yet. */
 void handle_interrupt(unsigned cause) {}
-
 
 /* ---------- timer ---------- */
 
@@ -35,16 +40,26 @@ int timer_tick(void) {                  /* 1 every 0.1 s, else 0 */
 /* ---------- game ---------- */
 
 int main(void) {
-    int px = 1;          /* left edge */            
-    int py = ROWS / 2;   /* middle row */               
-    int was_pressed = 0;
+    int px = 1;            /* frog column on screen */
+    int py = ROWS / 2;     /* middle row */
+    int scrolled = 0;      /* how many columns the world has scrolled */
+    int score = 0;
+    int best = px;         /* furthest distance reached (scrolled + px) */
 
     input_init();
     timer_init();
 
+    /* wait for the first press and count meanwhile: random seed */
+    unsigned int count = 0;
+    while (!(btn_up() || btn_down() || btn_left() || btn_right()))
+        count++;
+    world_seed(count);
+    world_generate();
+    int was_pressed = 1;   /* the start press shouldn't make the frog hop */
+
     draw_map();
     draw_sprite(frog, px, py, 0);
-    draw_sprite(car, 2, 5, 0); /* TEST CAR*/
+    show_score(score);
 
     while (1) {
         if (!timer_tick()) continue;    /* wait for the next tick */
@@ -54,12 +69,22 @@ int main(void) {
         int pressed = up || down || left || right;
 
         if (pressed && !was_pressed) {  /* one hop per press */
-            draw_map_tile(px, py);   /* erase old position */
-            if (up && py > 0)           py--;
-            if (down && py < ROWS - 1)  py++;
-            if (left && px > 0)         px--;
-            if (right && px < COLS - 1) px++;
-            draw_sprite(frog, px, py, 0);
+            draw_map_tile(px, py);      /* erase old position */
+            if (up && py > 0)          py--;
+            if (down && py < ROWS - 1) py++;
+            if (left && px > 0)        px--;
+            if (right) {
+                if (px < SCROLL_COL) px++;
+                else { world_scroll(); scrolled++; }
+            }
+            draw_sprite(frog, px, py, 0);   /* after the scroll redraw */
+
+            int distance = scrolled + px;   /* how far right in the world */
+            if (distance > best) {          /* new ground? */
+                best = distance;
+                score++;
+                show_score(score);
+            }
         }
         was_pressed = pressed;
     }
