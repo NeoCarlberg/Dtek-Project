@@ -76,6 +76,7 @@ int main(void) {
             px--;
             if (px < 0) {
                 /* Pushed off edge == GAME OVER*/
+                return 0;
                 px = 0;
             }
             draw_map();
@@ -93,7 +94,7 @@ int main(void) {
             if (down)  { face = FACE_DOWN;  if (py < ROWS - 1) py++; }
             if (left)  { face = FACE_LEFT;  if (px > 0)        px--; }
             if (right) { face = FACE_RIGHT; if (px < COLS - 1) px++; }
-            draw_sprite(frog, px, py, 0);   /* after the scroll redraw */
+            draw_sprite(frog_dir[face], px, py, 0);   /* after the scroll redraw */
 
             int distance = scrolled + px;   /* how far right in the world */
             if (distance > best) {          /* new ground? */
