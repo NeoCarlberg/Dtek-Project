@@ -6,7 +6,7 @@
 #include "entities.h"
 #include "world.h"
 
-#define SCROLL_COL 6   /* frog walks to this column, then the world scrolls */
+#define SCROLL_TICKS 10
 
 /* from input.c */
 void input_init(void);
@@ -46,6 +46,7 @@ int main(void) {
     int scrolled = 0;      /* how many columns the world has scrolled */
     int score = 0;
     int best = px;         /* furthest distance reached (scrolled + px) */
+    int ticks = 0;
 
     input_init();
     timer_init();
@@ -65,7 +66,23 @@ int main(void) {
 
     while (1) {
         if (!timer_tick()) continue;    /* wait for the next tick */
+        
+        /* World updates on ticks - Adam*/
+        ticks++;
+        if (ticks >= SCROLL_TICKS) {
+            ticks = 0;
+            world_scroll();
+            scrolled++;
+            px--;
+            if (px < 0) {
+                /* Pushed off edge == GAME OVER*/
+                px = 0;
+            }
+            draw_map();
+            draw_sprite(frog_dir[face], px, py, 0);
+        }
 
+        /* frog moves on input */
         int up = btn_up(), down = btn_down();
         int left = btn_left(), right = btn_right();
         int pressed = up || down || left || right;
@@ -75,11 +92,7 @@ int main(void) {
             if (up)    { face = FACE_UP;    if (py > 0)        py--; }
             if (down)  { face = FACE_DOWN;  if (py < ROWS - 1) py++; }
             if (left)  { face = FACE_LEFT;  if (px > 0)        px--; }
-            if (right) {
-                face = FACE_RIGHT;
-                if (px < SCROLL_COL) px++;
-                else { world_scroll(); scrolled++; }
-            }
+            if (right) { face = FACE_RIGHT; if (px < COLS - 1) px++; }
             draw_sprite(frog, px, py, 0);   /* after the scroll redraw */
 
             int distance = scrolled + px;   /* how far right in the world */

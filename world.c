@@ -86,5 +86,4 @@ void world_scroll(void) {                 /* move the map one column left */
     for (int col = 0; col < COLS - 1; col++)
         map[col] = map[col + 1];
     map[COLS - 1] = next_column();
-    draw_map();
 }
