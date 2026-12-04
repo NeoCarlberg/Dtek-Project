@@ -1,125 +1,92 @@
-/* vehicles.c - moving cars and buses on the road lanes */
+/* vehicles.c - moving cars and buses on the road lanes (grid based) */
 #include "graphics.h"
 #include "entities.h"
 #include "world.h"
 #include "vehicles.h"
 
-#define MAX_VEHICLES 48
-#define SPAWN_CHANCE 5      /* 1 in 5 per lane step */
-#define GAP          2      /* free tiles between vehicles in a lane */
+#define STEP_TICKS   3      /* all vehicles move one tile every 3 ticks */
+#define SPAWN_CHANCE 4      /* 1 in 4 per step (lower = more traffic) */
 
-typedef struct { int active, col, row, type; } Vehicle;   /* row = top tile */
-
-static Vehicle veh[MAX_VEHICLES];
-static signed char   lane_dir[COLS];     /* +1 = down, -1 = up, 0 = not a road */
-static unsigned char lane_speed[COLS];   /* ticks per step (lower = faster) */
+static unsigned char cell[COLS][ROWS];   /* 0 = empty, else vehicle type + 1 */
+static unsigned char pending[COLS];      /* back half of a bus, placed next step */
+static signed char   lane_dir[COLS];     /* +1 down, -1 up, 0 = not a road */
 static int vticks = 0;
 
 static void lane_setup(int col) {
-    if (map[col] == T_ROAD) {
-        lane_dir[col] = random(2) ? 1 : -1;
-        lane_speed[col] = 2 + random(3);          /* 2..4 ticks per step */
-    } else {
-        lane_dir[col] = 0;
-        lane_speed[col] = 1;
+    for (int row = 0; row < ROWS; row++) cell[col][row] = 0;
+    pending[col] = 0;
+    lane_dir[col] = (map[col] == T_ROAD) ? (random(2) ? 1 : -1) : 0;
+}
+
+/* move a lane one tile and maybe add a new vehicle at its entry */
+static void step_column(int col) {
+    int d = lane_dir[col];
+    int entry = d > 0 ? 0 : ROWS - 1;
+
+    for (int i = 0; i < ROWS - 1; i++) {          /* shift everything along */
+        int to = d > 0 ? ROWS - 1 - i : i;
+        cell[col][to] = cell[col][to - d];
     }
-}
+    cell[col][entry] = 0;
 
-static int random_type(void) {
-    int r = random(10);
-    if (r < 4) return V_RED;
-    if (r < 8) return V_BLUE;
-    return V_BUS;
-}
-
-/* is there room for a vehicle of this length at (col, row)? */
-static int can_spawn(int col, int row, int len) {
-    for (int i = 0; i < MAX_VEHICLES; i++) {
-        if (!veh[i].active || veh[i].col != col) continue;
-        int vlen = vehicle_len(veh[i].type);
-        if (row < veh[i].row + vlen + GAP && veh[i].row < row + len + GAP)
-            return 0;
-    }
-    return 1;
-}
-
-static void add_vehicle(int col, int row, int type) {
-    for (int i = 0; i < MAX_VEHICLES; i++)
-        if (!veh[i].active) {
-            veh[i].active = 1; veh[i].col = col;
-            veh[i].row = row;  veh[i].type = type;
-            return;
+    if (pending[col]) {                           /* second half of a bus */
+        cell[col][entry] = pending[col];
+        pending[col] = 0;
+    } else if (random(SPAWN_CHANCE) == 0 &&
+               !cell[col][entry + d] && !cell[col][entry + 2 * d]) {
+        int t = random(5);
+        if (t == 4) {                             /* bus: front now, back next step */
+            cell[col][entry] = V_BUS_FRONT + 1;
+            pending[col]     = V_BUS_BACK + 1;
+        } else {
+            cell[col][entry] = 1 + t / 2;         /* red or blue */
         }
+    }
 }
 
-static void erase_vehicle(const Vehicle *v) {
-    for (int t = 0; t < vehicle_len(v->type); t++) {
-        int r = v->row + t;
-        if (r >= 0 && r < ROWS) draw_map_tile(v->col, r);
+static void draw_column(int col) {
+    for (int row = 0; row < ROWS; row++) {
+        draw_map_tile(col, row);
+        if (cell[col][row])
+            draw_vehicle(cell[col][row] - 1, lane_dir[col], col, row);
     }
 }
 
 void vehicles_init(void) {
-    for (int i = 0; i < MAX_VEHICLES; i++) veh[i].active = 0;
+    vticks = 0;
     for (int col = 0; col < COLS; col++) lane_setup(col);
-
-    /* fill the starting screen so it isn't empty */
-    for (int col = 0; col < COLS; col++)
-        if (lane_dir[col] != 0)
-            for (int row = 0; row < ROWS; row++)
-                if (random(SPAWN_CHANCE) == 0) {
-                    int type = random_type();
-                    if (can_spawn(col, row, vehicle_len(type)))
-                        add_vehicle(col, row, type);
-                }
+    for (int i = 0; i < 2 * ROWS; i++)            /* run the lanes to fill the screen */
+        for (int col = 0; col < COLS; col++)
+            if (lane_dir[col] != 0) step_column(col);
 }
 
-/* the world moved one column left: shift lane data and vehicles with it */
+/* the world moved one column left: shift lanes and vehicles with it */
 void vehicles_scroll(void) {
     for (int col = 0; col < COLS - 1; col++) {
-        lane_dir[col]   = lane_dir[col + 1];
-        lane_speed[col] = lane_speed[col + 1];
+        lane_dir[col] = lane_dir[col + 1];
+        pending[col]  = pending[col + 1];
+        for (int row = 0; row < ROWS; row++) cell[col][row] = cell[col + 1][row];
     }
-    lane_setup(COLS - 1);                       /* new column on the right */
-
-    for (int i = 0; i < MAX_VEHICLES; i++)
-        if (veh[i].active && --veh[i].col < 0) veh[i].active = 0;
+    lane_setup(COLS - 1);
 }
 
 void vehicles_draw(void) {
-    for (int i = 0; i < MAX_VEHICLES; i++)
-        if (veh[i].active)
-            draw_vehicle(veh[i].type, lane_dir[veh[i].col], veh[i].col, veh[i].row);
+    for (int col = 0; col < COLS; col++)
+        for (int row = 0; row < ROWS; row++)
+            if (cell[col][row])
+                draw_vehicle(cell[col][row] - 1, lane_dir[col], col, row);
 }
 
 void vehicles_update(void) {
-    vticks++;
+    if (++vticks % STEP_TICKS != 0) return;
+    for (int col = 0; col < COLS; col++)
+        if (lane_dir[col] != 0) {
+            step_column(col);
+            draw_column(col);
+        }
+}
 
-    /* 1. move vehicles whose lane steps this tick */
-    for (int i = 0; i < MAX_VEHICLES; i++) {
-        if (!veh[i].active) continue;
-        int col = veh[i].col;
-        if (vticks % lane_speed[col] != 0) continue;
-
-        erase_vehicle(&veh[i]);                 /* restore road under old spot */
-        veh[i].row += lane_dir[col];
-
-        int len = vehicle_len(veh[i].type);
-        if ((lane_dir[col] > 0 && veh[i].row >= ROWS) ||
-            (lane_dir[col] < 0 && veh[i].row + len <= 0))
-            veh[i].active = 0;                  /* left the screen */
-    }
-
-    /* 2. spawn new vehicles just off-screen */
-    for (int col = 0; col < COLS; col++) {
-        if (lane_dir[col] == 0 || vticks % lane_speed[col] != 0) continue;
-        if (random(SPAWN_CHANCE) != 0) continue;
-        int type = random_type();
-        int len  = vehicle_len(type);
-        int row  = lane_dir[col] > 0 ? -len : ROWS;
-        if (can_spawn(col, row, len)) add_vehicle(col, row, type);
-    }
-
-    /* 3. draw everything in its new place */
-    vehicles_draw();
+int vehicles_hit(int col, int row) {
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return 0;
+    return cell[col][row] != 0;
 }

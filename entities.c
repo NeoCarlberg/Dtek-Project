@@ -1,4 +1,4 @@
-/* 16x16 sprites */
+#include "entities.h"
 
 const char *frog[16] = {
     ".DD.............",
@@ -20,7 +20,6 @@ const char *frog[16] = {
 };
 
 const char *red_car[16] = {
-    /* faces right */
     "....RYRRRRYR....",
     "...RRRRRRRRRR...",
     "...RRRBBBBRRR...",
@@ -40,7 +39,6 @@ const char *red_car[16] = {
 };
 
 const char *blue_car[16] = {
-    /* faces right */
     "....NYNNNNYN....",
     "...NNNNNNNNNN...",
     "...NNNBBBBNNN...",
@@ -94,16 +92,8 @@ static const char *bus_up[32] = {
     "....YYYYYYYY....",
 };
 
-
-#include "entities.h"
-
 static char frog_pix[4][16][17];
 const char *frog_dir[4][16];
-static char veh_pix[V_TYPES][2][2][16][17];     /* [type][up/down][tile][row] */
-static const char *veh_spr[V_TYPES][2][2][16];
-static const int veh_len[V_TYPES] = { 1, 1, 2 };
-
-static void vehicle_sprites_init(void);
 
 /* build the four rotated frogs from the right-facing original */
 void sprites_init(void) {
@@ -122,39 +112,36 @@ void sprites_init(void) {
             frog_pix[r][y][16] = 0;
             frog_dir[r][y] = frog_pix[r][y];
         }
-    vehicle_sprites_init();
 }
 
-/* pixel of the up-facing image of a vehicle (y runs over the whole height) */
-static char src_pixel(int type, int x, int y) {
-    if (type == V_BUS)  return bus_up[y][x];
-    if (type == V_BLUE) return blue_car[y][x];
-    return red_car[y][x];
+
+
+static char veh_pix[V_TYPES][2][16][17];
+static const char *veh_spr[V_TYPES][2][16];
+
+
+/* pixel of the up-facing 16x16 tile of a vehicle type */
+static char tile_pixel(int type, int y, int x) {
+    char c;
+    if (type == V_BUS_FRONT)     c = bus_up[y][x];
+    else if (type == V_BUS_BACK) c = bus_up[16 + y][x];
+    else                         c = car[y][x];
+    if (type == V_BLUE && c == 'R') c = 'N';     /* blue body */
+    return c;
 }
 
-static void vehicle_sprites_init(void) {
+ void vehicle_sprites_init(void) {
     for (int type = 0; type < V_TYPES; type++)
-        for (int d = 0; d < 2; d++)              /* 0 = up, 1 = down */
-            for (int t = 0; t < veh_len[type]; t++)
-                for (int y = 0; y < 16; y++) {
-                    int H = veh_len[type] * 16;
-                    int Y = t * 16 + y;
-                    for (int x = 0; x < 16; x++)
-                        veh_pix[type][d][t][y][x] = d
-                            ? src_pixel(type, 15 - x, H - 1 - Y)   /* rotated 180 */
-                            : src_pixel(type, x, Y);
-                    veh_pix[type][d][t][y][16] = 0;
-                    veh_spr[type][d][t][y] = veh_pix[type][d][t][y];
-                }
+        for (int d = 0; d < 2; d++)
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++)
+                    veh_pix[type][d][y][x] = d ? tile_pixel(type, 15 - y, 15 - x)  /* down = rotated 180 */
+                                               : tile_pixel(type, y, x);
+                veh_pix[type][d][y][16] = 0;
+                veh_spr[type][d][y] = veh_pix[type][d][y];
+            }
 }
-
-int vehicle_len(int type) { return veh_len[type]; }
 
 void draw_vehicle(int type, int dir, int col, int row) {
-    int d = dir > 0;                             /* 1 = driving down */
-    for (int t = 0; t < veh_len[type]; t++) {
-        int r = row + t;
-        if (r < 0 || r >= ROWS) continue;        /* partly off-screen */
-        draw_sprite(veh_spr[type][d][t], col, r, 0);
-    }
+    draw_sprite(veh_spr[type][dir > 0], col, row, 0);
 }
