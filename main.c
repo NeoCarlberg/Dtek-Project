@@ -3,6 +3,7 @@
  */
 #include "graphics.h"
 #include "entities.h"
+#include "world.h"
 
 
 /* from input.c */
