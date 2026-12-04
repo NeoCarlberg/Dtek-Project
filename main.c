@@ -42,12 +42,14 @@ int timer_tick(void) {                  /* 1 every 0.1 s, else 0 */
 int main(void) {
     int px = 1;            /* frog column on screen */
     int py = ROWS / 2;     /* middle row */
+    int face = FACE_RIGHT;
     int scrolled = 0;      /* how many columns the world has scrolled */
     int score = 0;
     int best = px;         /* furthest distance reached (scrolled + px) */
 
     input_init();
     timer_init();
+    sprites_init();
 
     /* wait for the first press and count meanwhile: random seed */
     unsigned int count = 0;
@@ -58,7 +60,7 @@ int main(void) {
     int was_pressed = 1;   /* the start press shouldn't make the frog hop */
 
     draw_map();
-    draw_sprite(frog, px, py, 0);
+    draw_sprite(frog_dir[face], px, py, 0);
     show_score(score);
 
     while (1) {
@@ -70,10 +72,11 @@ int main(void) {
 
         if (pressed && !was_pressed) {  /* one hop per press */
             draw_map_tile(px, py);      /* erase old position */
-            if (up && py > 0)          py--;
-            if (down && py < ROWS - 1) py++;
-            if (left && px > 0)        px--;
+            if (up)    { face = FACE_UP;    if (py > 0)        py--; }
+            if (down)  { face = FACE_DOWN;  if (py < ROWS - 1) py++; }
+            if (left)  { face = FACE_LEFT;  if (px > 0)        px--; }
             if (right) {
+                face = FACE_RIGHT;
                 if (px < SCROLL_COL) px++;
                 else { world_scroll(); scrolled++; }
             }
