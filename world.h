@@ -11,6 +11,8 @@ extern unsigned char map[COLS];
 extern const char *grass[16];
 extern const char *road[16];
 
+int random(int n);
+
 void draw_map_tile(int col, int row);
 void draw_map(void);
 void world_seed(unsigned int s);
