@@ -15,5 +15,6 @@ void draw_map_tile(int col, int row);
 void draw_map(void);
 void world_seed(unsigned int s);
 void world_generate(void);
+void world_scroll(void);
 
 #endif
