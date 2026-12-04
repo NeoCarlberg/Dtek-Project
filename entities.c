@@ -43,40 +43,28 @@ const char *car[16] = {
     "....RRRRRRRR....",
 };
 
-const char *grass[16] = {
-    "TTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTT",
-    "TTTTUTTTTTTTTTTT",
-    "TTTTUUTTTTTTTTTT",
-    "TTTTTTTTTTTUTTTT",
-    "TTTTTTTTTTUUTTTT",
-    "TTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTT",
-    "TTUTTTTTTTTTTTTT",
-    "TUUTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTUTTT",
-    "TTTTTTTTTTTUUTTT",
-    "TTTTTTTTTTTTTTTT",
-    "TTTTUTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTT",
-};
+#include "entities.h"
 
-const char *road[16] = {   
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAWWAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAA",
-};
+/* ... frog[16] and car[16] pixel arrays stay here ... */
+
+static char frog_pix[4][16][17];
+const char *frog_dir[4][16];
+
+/* build the four rotated frogs from the right-facing original */
+void sprites_init(void) {
+    for (int r = 0; r < 4; r++)
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int sx, sy;
+                switch (r) {
+                    case 1:  sx = y;      sy = 15 - x; break;   /* down  */
+                    case 2:  sx = 15 - x; sy = 15 - y; break;   /* left  */
+                    case 3:  sx = 15 - y; sy = x;      break;   /* up    */
+                    default: sx = x;      sy = y;      break;   /* right */
+                }
+                frog_pix[r][y][x] = frog[sy][sx];
+            }
+            frog_pix[r][y][16] = 0;
+            frog_dir[r][y] = frog_pix[r][y];
+        }
+}
