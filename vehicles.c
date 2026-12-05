@@ -1,12 +1,12 @@
-/* Adam Wahren  moving cars and buses on the road lanes */
+/* Adam Wahren moving cars and buses on the road lanes */
 
 #include "graphics.h"
 #include "entities.h"
 #include "world.h"
 #include "vehicles.h"
 
-#define STEP_TICKS   4      /* all vehicles move one tile every 4 ticks */
-#define SPAWN_CHANCE 6      /* 1 in 6 per step (lower = more traffic) */
+#define STEP_TICKS   3      /* all vehicles move one tile every 4 ticks */
+#define SPAWN_CHANCE 5      /* 1 in 6 per step (lower = more traffic) */
 
 static unsigned char cell[COLS][ROWS];   /* 0 = empty, else vehicle type + 1 */
 static signed char   lane_dir[COLS];     /* +1 down, -1 up, 0 = not a road */

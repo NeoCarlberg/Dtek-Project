@@ -7,7 +7,7 @@
 #include "vehicles.h"
 #include "screens.h"
 
-#define SCROLL_TICKS 30      /* the world scrolls one column every 30 ticks (3 s) */
+#define SCROLL_TICKS 10      /* the world scrolls one column every 20 ticks (2 s) */
 
 /* from input.c */
 void input_init(void);
@@ -58,6 +58,8 @@ static int state = STATE_MENU;
 /* game variables, shared by the functions below */
 static int px, py, face, scrolled, score, best, ticks;
 static int queued = -1;      /* hop waiting for the next tick (FACE_*), -1 = none */
+static int started = 0;      /* 1 after the first hop: then the world starts scrolling */
+static int released = 2;     /* ticks in a row with no direction button held (debounce) */
 
 /* map, vehicles and frog */
 static void redraw_all(void) {
@@ -71,6 +73,7 @@ static void start_game(unsigned int seed) {
     px = 1;  py = ROWS / 2;  face = FACE_RIGHT;
     scrolled = 0;  score = 0;  best = px;  ticks = 0;
     queued = -1;                         /* no old press carried over */
+    started = 0;                         /* world waits for the first hop */
 
     world_seed(seed);
     world_generate();
@@ -83,7 +86,7 @@ static void start_game(unsigned int seed) {
 
 /* one tick of gameplay */
 static void update_playing(void) {
-    ticks++;
+    if (started) ticks++;                                  /* no scrolling before the first hop */
     if (ticks >= SCROLL_TICKS) {
         ticks = 0;
         world_scroll();
@@ -101,6 +104,7 @@ static void update_playing(void) {
         draw_map_tile(px, py);
         face = queued;
         queued = -1;
+        started = 1;
         if      (face == FACE_UP    && py > 0)        py--;
         else if (face == FACE_DOWN  && py < ROWS - 1) py++;
         else if (face == FACE_LEFT  && px > 0)        px--;
@@ -122,7 +126,6 @@ int main(void) {
 
     unsigned int spin = 0;       /* free-running counter, used as random seed */
     int key_prev = 0;
-    int dir_prev = -1;
 
     show_start();
 
@@ -133,9 +136,7 @@ int main(void) {
         int key_edge = key && !key_prev;                   /* KEY1 just went down */
         key_prev = key;
 
-        int dir = read_dir();
-        int dir_edge = dir >= 0 && dir_prev < 0;           /* a direction button just went down */
-        dir_prev = dir;
+        int dir = read_dir();                              /* -1 if no direction button */
 
         switch (state) {
         case STATE_MENU:
@@ -143,9 +144,15 @@ int main(void) {
             break;
 
         case STATE_PLAYING:
-            if (dir_edge && queued < 0) queued = dir;      /* save the press for the next tick */
+            /* debounce: a press only counts after 2 ticks with all buttons released,
+               so contact bounce on press/release can't make a second hop */
+            if (dir >= 0 && released >= 2 && queued < 0) {
+                queued = dir;                              /* save the press for the next tick */
+                released = 0;
+            }
             if (key_edge) { show_pause(); state = STATE_PAUSED; break; }
             if (timer_tick()) {
+                if (dir < 0) released++; else released = 0;
                 update_playing();
                 if (state == STATE_GAME_OVER) { redraw_all(); show_game_over(score); }
             }
