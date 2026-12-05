@@ -11,3 +11,8 @@ int btn_up(void) { return *gpio & BTN1; }
 int btn_down(void) { return *gpio & BTN2; }
 int btn_right(void) { return *gpio & BTN3; }
 int btn_left(void) { return *gpio & BTN4; }
+
+/* KEY1 */
+volatile int *key = (volatile int *)0x040000D0;
+
+int btn_restart(void) { return *key & 1; }
