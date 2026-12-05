@@ -1,4 +1,5 @@
 #include "entities.h"
+#include "graphics.h"
 
 const char *frog[16] = {
     ".DD.............",
@@ -122,12 +123,10 @@ static const char *veh_spr[V_TYPES][2][16];
 
 /* pixel of the up-facing 16x16 tile of a vehicle type */
 static char tile_pixel(int type, int y, int x) {
-    char c;
-    if (type == V_BUS_FRONT)     c = bus_up[y][x];
-    else if (type == V_BUS_BACK) c = bus_up[16 + y][x];
-    else                         c = car[y][x];
-    if (type == V_BLUE && c == 'R') c = 'N';     /* blue body */
-    return c;
+    if (type == V_BUS_FRONT) return bus_up[y][x];
+    if (type == V_BUS_BACK)  return bus_up[16 + y][x];
+    if (type == V_BLUE)      return blue_car[y][x];
+    return red_car[y][x];
 }
 
  void vehicle_sprites_init(void) {
