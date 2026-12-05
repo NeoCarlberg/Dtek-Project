@@ -5,7 +5,6 @@
 unsigned char map[COLS];
 static unsigned int seed = 1;
 
-
 const char *grass[16] = {
     "TTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTT",
@@ -25,7 +24,7 @@ const char *grass[16] = {
     "TTTTTTTTTTTTTTTT",
 };
 
-const char *road[16] = {   
+const char *road[16] = {
     "AAAAAAAAAAAAAAAA",
     "AAAAAAAAAAAAAAAA",
     "AAAAAAAWWAAAAAAA",
@@ -44,7 +43,7 @@ const char *road[16] = {
     "AAAAAAAAAAAAAAAA",
 };
 
-/* Draws a single sprite as a tile of the map  */
+/* Draws a single sprite as a tile of the map */
 void draw_map_tile(int col, int row) {
     draw_sprite(map[col] == T_ROAD ? road : grass, col, row, 0);
 }
@@ -56,9 +55,7 @@ void draw_map(void) {
             draw_map_tile(col, row);
 }
 
-/* random int for map generator using seed */
-static unsigned int seed = 1;
-
+/* random int generator (an LCG) */
 void world_seed(unsigned int s) { seed = s ? s : 1; }
 
 int random(int n) {
@@ -66,13 +63,12 @@ int random(int n) {
     return (seed >> 16) % n;
 }
 
-/* Decides the next column, roads min 2 wide, grass max 2 wide,
- checks the column two back*/
+/* Decides the next column from the column two back:
+   grass two back forces road, otherwise a coin flip */
 static unsigned char next_column(int before) {
     if (before == T_GRASS) return T_ROAD;
     return random(2) ? T_ROAD : T_GRASS;
 }
-
 
 /* Generates world, 3 safe grass columns to start */
 void world_generate(void) {
@@ -82,9 +78,9 @@ void world_generate(void) {
         map[col] = next_column(map[col - 2]);
 }
 
-/* Moves the map one column*/
-void world_scroll(void) {              
+/* Moves the map one column */
+void world_scroll(void) {
     for (int col = 0; col < COLS - 1; col++)
         map[col] = map[col + 1];
-    map[COLS - 1] = next_column();
+    map[COLS - 1] = next_column(map[COLS - 3]);
 }
