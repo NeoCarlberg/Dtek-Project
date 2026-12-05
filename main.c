@@ -8,7 +8,7 @@
 #include "vehicles.h"
 #include "screens.h"
 
-#define SCROLL_TICKS 30      /* the world scrolls one column every 30 ticks (3 s) */
+#define SCROLL_TICKS 30      /* the world scrolls one column every tick */
 
 /* from input.c */
 void input_init(void);
@@ -46,7 +46,9 @@ enum { STATE_MENU, STATE_PLAYING, STATE_PAUSED, STATE_GAME_OVER };
 static int state = STATE_MENU;
 
 /* game variables, shared by the functions below */
-static int px, py, face, scrolled, score, best, ticks, was_pressed;
+static int px, py, face, scrolled, score, best, ticks;
+static int queued = 0;    /* 1=up 2=down 3=left 4=right, 0=none */
+static int btn_prev = 0;  /* was any button down last loop pass? */
 
 /* map, vehicles and frog */
 static void redraw_all(void) {
@@ -59,7 +61,7 @@ static void redraw_all(void) {
 static void start_game(unsigned int seed) {
     px = 1;  py = ROWS / 2;  face = FACE_RIGHT;
     scrolled = 0;  score = 0;  best = px;  ticks = 0;
-    was_pressed = 1;                     /* the start press must not hop */
+    queued = 0;                          /* no old press carried over */
 
     world_seed(seed);
     world_generate();
@@ -86,11 +88,12 @@ static void update_playing(void) {
 
     vehicles_update();
 
-    int up = btn_up(), down = btn_down();
-    int left = btn_left(), right = btn_right();
-    int pressed = up || down || left || right;
+    int up = queued == 1, down = queued == 2;
+    int left = queued == 3, right = queued == 4;
+    int pressed = queued != 0;
+    queued = 0;
 
-    if (pressed && !was_pressed) {
+    if (pressed) {
         draw_map_tile(px, py);
         if (up)    { face = FACE_UP;    if (py > 0)        py--; }
         if (down)  { face = FACE_DOWN;  if (py < ROWS - 1) py++; }
@@ -100,7 +103,6 @@ static void update_playing(void) {
         int distance = scrolled + px;
         if (distance > best) { best = distance; score++; show_score(score); }
     }
-    was_pressed = pressed;
 
     draw_sprite(frog_dir[face], px, py, 0);                /* frog on top, every tick */
     if (vehicles_hit(px, py)) state = STATE_GAME_OVER;     /* collision */
@@ -128,13 +130,23 @@ int main(void) {
             if (key_edge) start_game(spin);
             break;
 
-        case STATE_PLAYING:
+        case STATE_PLAYING: {
+            int now = btn_up() || btn_down() || btn_left() || btn_right();
+            if (now && !btn_prev && !queued) {    /* new press: save it */
+                if (btn_up()) queued = 1;
+                else if (btn_down()) queued = 2;
+                else if (btn_left()) queued = 3;
+                else queued = 4;
+            }
+            btn_prev = now;
+
             if (key_edge) { show_pause(); state = STATE_PAUSED; break; }
             if (timer_tick()) {
                 update_playing();
                 if (state == STATE_GAME_OVER) { redraw_all(); show_game_over(score); }
             }
             break;
+        }
 
         case STATE_PAUSED:
             if (key_edge) { redraw_all(); state = STATE_PLAYING; }

@@ -4,8 +4,8 @@
 #include "world.h"
 #include "vehicles.h"
 
-#define STEP_TICKS   3      /* all vehicles move one tile every 3 ticks */
-#define SPAWN_CHANCE 4      /* 1 in 4 per step (lower = more traffic) */
+#define STEP_TICKS   4      /* all vehicles move one tile every 4 ticks */
+#define SPAWN_CHANCE 6      /* 1 in 7 per step (lower = more traffic) */
 
 static unsigned char cell[COLS][ROWS];   /* 0 = empty, else vehicle type + 1 */
 static unsigned char pending[COLS];      /* back half of a bus, placed next step */
@@ -44,14 +44,6 @@ static void step_column(int col) {
     }
 }
 
-static void draw_column(int col) {
-    for (int row = 0; row < ROWS; row++) {
-        draw_map_tile(col, row);
-        if (cell[col][row])
-            draw_vehicle(cell[col][row] - 1, lane_dir[col], col, row);
-    }
-}
-
 void vehicles_init(void) {
     vticks = 0;
     for (int col = 0; col < COLS; col++) lane_setup(col);
@@ -79,11 +71,21 @@ void vehicles_draw(void) {
 
 void vehicles_update(void) {
     if (++vticks % STEP_TICKS != 0) return;
-    for (int col = 0; col < COLS; col++)
-        if (lane_dir[col] != 0) {
-            step_column(col);
-            draw_column(col);
+    for (int col = 0; col < COLS; col++) {
+        if (lane_dir[col] == 0) continue;
+
+        unsigned char before[ROWS];               /* the lane before the step */
+        for (int row = 0; row < ROWS; row++) before[row] = cell[col][row];
+
+        step_column(col);
+
+        for (int row = 0; row < ROWS; row++) {
+            if (cell[col][row] == before[row]) continue;   /* unchanged: skip */
+            draw_map_tile(col, row);
+            if (cell[col][row])
+                draw_vehicle(cell[col][row] - 1, lane_dir[col], col, row);
         }
+    }
 }
 
 int vehicles_hit(int col, int row) {
