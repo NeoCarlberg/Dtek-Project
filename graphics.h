@@ -9,7 +9,6 @@
 #define BLACK    0x00
 
 void draw_rect(int x, int y, int w, int h, unsigned char color);
-void draw_tile(int col, int row, unsigned char color);
 void draw_sprite(const char *sprite[16], int col, int row, int flip);
 void draw_text(const char *s, int x, int y, int scale, unsigned char color);
 int  draw_label(const char *s, int y, int scale, unsigned char color);

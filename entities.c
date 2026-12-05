@@ -1,23 +1,23 @@
 #include "entities.h"
 #include "graphics.h"
 
-const char *frog[16] = {
-    ".DD.............",
-    ".DGDD.........D.",
-    "..DGGD.......DGD",
-    "....DG.GGG..GGD.",
-    ".....GGGGGGGG...",
-    "....GGGGLGLGGG..",
-    "...GGGGGGGGGWWG.",
-    "...GGGGLGLGGXXG.",
-    "...GGGGLGLGGXXG.",
-    "...GGGGGGGGGWWG.",
-    "....GGGGLGLGGG..",
-    ".....GGGGGGGG...",
-    "....DG.GGG..GGD.",
-    "..DGGD.......DGD",
-    ".DGDD.........D.",
-    ".DD.............",
+const char *frog[16] = {          
+    "...D.D.......D..",
+    "....D.......D.D.",
+    "...DDD.......D..",
+    "..DDDGGGGG.DDDD.",
+    ".DDDGGDGGGGDDDD.",
+    "DDDGGGDDGGGGDYGG",
+    "DDGGGDGGDDDGGGGG",
+    "GGGGGGGGGGGGGGGG",
+    "GGGGGGGGGGGGGGGG",
+    "DDGGGDGGDDDGGGGG",
+    "DDDGGGDDGGGGDYGG",
+    ".DDDGGDGGGGDDDD.",
+    "..DDDGGGGG.DDDD.",
+    "...DDD.......D..",
+    "....D.......D.D.",
+    "...D.D.......D..",
 };
 
 const char *red_car[16] = {
@@ -93,52 +93,51 @@ static const char *bus_up[32] = {
     "....YYYYYYYY....",
 };
 
+/* copy a 16x16 sprite into dst, rotated r quarter-turns clockwise (0..3) */
+static void rotate(char dst[16][17], const char *rows[16], const char *src[16], int r) {
+    for (int y = 0; y < 16; y++) {
+        for (int x = 0; x < 16; x++) {
+            int sx, sy;
+            switch (r) {
+                case 1:  sx = y;      sy = 15 - x; break;
+                case 2:  sx = 15 - x; sy = 15 - y; break;
+                case 3:  sx = 15 - y; sy = x;      break;
+                default: sx = x;      sy = y;      break;
+            }
+            dst[y][x] = src[sy][sx];
+        }
+        dst[y][16] = 0;
+        rows[y] = dst[y];
+    }
+}
+
+/* ---------- frog: 4 directions ---------- */
+
 static char frog_pix[4][16][17];
 const char *frog_dir[4][16];
 
-/* build the four rotated frogs from the right-facing original */
 void sprites_init(void) {
     for (int r = 0; r < 4; r++)
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) {
-                int sx, sy;
-                switch (r) {
-                    case 1:  sx = y;      sy = 15 - x; break;   /* down  */
-                    case 2:  sx = 15 - x; sy = 15 - y; break;   /* left  */
-                    case 3:  sx = 15 - y; sy = x;      break;   /* up    */
-                    default: sx = x;      sy = y;      break;   /* right */
-                }
-                frog_pix[r][y][x] = frog[sy][sx];
-            }
-            frog_pix[r][y][16] = 0;
-            frog_dir[r][y] = frog_pix[r][y];
-        }
+        rotate(frog_pix[r], frog_dir[r], frog, r);
 }
 
-
+/* ---------- vehicles: up and down versions of each tile ---------- */
 
 static char veh_pix[V_TYPES][2][16][17];
 static const char *veh_spr[V_TYPES][2][16];
 
+/* up-facing 16x16 source for each vehicle type (the bus is 2 tiles in one array) */
+static const char **veh_src[V_TYPES] = {
+    [V_RED]       = red_car,
+    [V_BLUE]      = blue_car,
+    [V_BUS_FRONT] = bus_up,
+    [V_BUS_BACK]  = bus_up + 16,
+};
 
-/* pixel of the up-facing 16x16 tile of a vehicle type */
-static char tile_pixel(int type, int y, int x) {
-    if (type == V_BUS_FRONT) return bus_up[y][x];
-    if (type == V_BUS_BACK)  return bus_up[16 + y][x];
-    if (type == V_BLUE)      return blue_car[y][x];
-    return red_car[y][x];
-}
-
- void vehicle_sprites_init(void) {
+void vehicle_sprites_init(void) {
     for (int type = 0; type < V_TYPES; type++)
-        for (int d = 0; d < 2; d++)
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 16; x++)
-                    veh_pix[type][d][y][x] = d ? tile_pixel(type, 15 - y, 15 - x)  /* down = rotated 180 */
-                                               : tile_pixel(type, y, x);
-                veh_pix[type][d][y][16] = 0;
-                veh_spr[type][d][y] = veh_pix[type][d][y];
-            }
+        for (int d = 0; d < 2; d++)                      /* 0 = up, 1 = down (rotated 180) */
+            rotate(veh_pix[type][d], veh_spr[type][d], veh_src[type], d * 2);
 }
 
 void draw_vehicle(int type, int dir, int col, int row) {

@@ -1,4 +1,4 @@
-/* screens.c - start, pause and game over screens */
+/* Adam Wahren start, pause and game over screens */
 #include "graphics.h"
 #include "world.h"
 #include "screens.h"
@@ -18,16 +18,13 @@ void show_pause(void) {
 }
 
 void show_game_over(int score) {
-    char buf[16] = "SCORE ";
-    int n = 6, k = 0, v = score;
-    char tmp[8];
-    if (v == 0) tmp[k++] = '0';
-    while (v > 0) { tmp[k++] = '0' + v % 10; v /= 10; }
-    while (k > 0) buf[n++] = tmp[--k];
-    buf[n] = 0;
+    char buf[12] = {0};                          /* "SCORE " + up to 5 digits */
+    int i = 11;                                  /* buf[11] is the end marker */
+    do { buf[--i] = '0' + score % 10; score /= 10; } while (score);
+    for (int j = 5; j >= 0; j--) buf[--i] = "SCORE "[j];
 
     int y = 80;
     y += draw_label("GAME OVER", y, 4, 0xE0);
-    y += draw_label(buf, y, 2, 0xFF);
+    y += draw_label(buf + i, y, 2, 0xFF);        /* text starts at buf[i] */
     draw_label("PRESS KEY1 TO RESTART", y, 2, 0xFF);
 }

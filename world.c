@@ -1,4 +1,4 @@
-/* Map generation */
+/* Neo Carlberg Map generation */
 
 #include "world.h"
 
@@ -9,19 +9,19 @@ static unsigned int seed = 1;
 const char *grass[16] = {
     "TTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTT",
-    "TTTTUTTTTTTTTTTT",
-    "TTTTUUTTTTTTTTTT",
-    "TTTTTTTTTTTUTTTT",
-    "TTTTTTTTTTUUTTTT",
+    "TTTTLTTTTTTTTTTT",
+    "TTTLTTTTTLTTTTTT",
+    "TTTTTTTTTTTLTTTT",
+    "TTLLTTTTTTLTTTTT",
     "TTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTT",
-    "TTUTTTTTTTTTTTTT",
-    "TUUTTTTTTTTTTTTT",
+    "TTLTTTTTTTTLLTTT",
     "TTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTUTTT",
-    "TTTTTTTTTTTUUTTT",
+    "TTTTLTLTTTTTTTTT",
+    "TTTTTTTTTTTTLTTT",
+    "TTTLTTLTTTTLLTTT",
     "TTTTTTTTTTTTTTTT",
-    "TTTTUTTTTTTTTTTT",
+    "TTTTLTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTT",
 };
 
@@ -44,45 +44,46 @@ const char *road[16] = {
     "AAAAAAAAAAAAAAAA",
 };
 
+/* Draws a single sprite as a tile of the map  */
 void draw_map_tile(int col, int row) {
     draw_sprite(map[col] == T_ROAD ? road : grass, col, row, 0);
 }
 
+/* Draws the map from sprites */
 void draw_map(void) {
     for (int row = 0; row < ROWS; row++)
         for (int col = 0; col < COLS; col++)
             draw_map_tile(col, row);
 }
 
+/* random int for map generator using seed */
+static unsigned int seed = 1;
 
 void world_seed(unsigned int s) { seed = s ? s : 1; }
 
-/* simple random number generator (an LCG), returns 0..n-1 */
 int random(int n) {
     seed = seed * 1103515245 + 12345;
     return (seed >> 16) % n;
 }
 
-static int left_in_run = 0;   /* columns left in this stretch */
-static int on_road = 0;       /* is this stretch road or grass? */
-
-unsigned char next_column(void) {
-    if (left_in_run == 0) {               /* start a new stretch */
-        on_road = !on_road;
-        left_in_run = on_road ? 2 + random(3) : 1 + random(2);
-    }
-    left_in_run--;
-    return on_road ? T_ROAD : T_GRASS;
+/* Decides the next column, roads min 2 wide, grass max 2 wide,
+ checks the column two back*/
+static unsigned char next_column(int before) {
+    if (before == T_GRASS) return T_ROAD;
+    return random(2) ? T_ROAD : T_GRASS;
 }
 
+
+/* Generates world, 3 safe grass columns to start */
 void world_generate(void) {
-    map[0] = T_GRASS;                     /* safe start */
-    map[1] = T_GRASS;
-    for (int col = 2; col < COLS; col++)
-        map[col] = next_column();
+    for (int col = 0; col < 3; col++)
+        map[col] = T_GRASS;
+    for (int col = 3; col < COLS; col++)
+        map[col] = next_column(map[col - 2]);
 }
 
-void world_scroll(void) {                 /* move the map one column left */
+/* Moves the map one column*/
+void world_scroll(void) {              
     for (int col = 0; col < COLS - 1; col++)
         map[col] = map[col + 1];
     map[COLS - 1] = next_column();

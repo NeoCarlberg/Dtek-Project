@@ -1,3 +1,4 @@
+/* Adam och Neo*/
 volatile int *gpio = (volatile int *)0x040000E0;
 
 #define BTN1 (1 << 7)

@@ -1,4 +1,4 @@
-/* What world.c offers to the other files */
+/* Neo Carlberg */
 #ifndef WORLD_H
 #define WORLD_H
 

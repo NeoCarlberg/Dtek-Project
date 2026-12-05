@@ -1,4 +1,4 @@
-/* Shows the score on the 7-segment displays */
+/* Neo Carlberg Shows the score on the 7-segment displays */
 
 /* lab 3: segment patterns for 0-9 */
 static const int table[10] = {
