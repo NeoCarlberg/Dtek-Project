@@ -1,4 +1,4 @@
-/* Adam and Neo*/
+/* Written by Adam Wahren and Neo Carlgren */
 volatile int *gpio = (volatile int *)0x040000E0;
 
 #define BTN1 (1 << 7)

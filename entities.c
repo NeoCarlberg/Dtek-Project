@@ -1,3 +1,4 @@
+/* Written by Adam Wahren draws the entities frog, car (red and blue) and bus */
 #include "entities.h"
 #include "graphics.h"
 
@@ -93,7 +94,7 @@ static const char *bus_up[32] = {
     "....YYYYYYYY....",
 };
 
-/* copy a 16x16 sprite into dst, rotated r quarter-turns clockwise (0..3) */
+/* copies the sprite into dst and rotates it r quarter turns */
 static void rotate(char dst[16][17], const char *rows[16], const char *src[16], int r) {
     for (int y = 0; y < 16; y++) {
         for (int x = 0; x < 16; x++) {
@@ -111,8 +112,7 @@ static void rotate(char dst[16][17], const char *rows[16], const char *src[16], 
     }
 }
 
-/* ---------- frog: 4 directions ---------- */
-
+/* frog: 4 directions  */
 static char frog_pix[4][16][17];
 const char *frog_dir[4][16];
 
@@ -121,12 +121,11 @@ void sprites_init(void) {
         rotate(frog_pix[r], frog_dir[r], frog, r);
 }
 
-/* ---------- vehicles: up and down versions of each tile ---------- */
-
+/* vehicles up and down versions of each tile */
 static char veh_pix[V_TYPES][2][16][17];
 static const char *veh_spr[V_TYPES][2][16];
 
-/* up-facing 16x16 source for each vehicle type (the bus is 2 tiles in one array) */
+/* up facing 16x16 source for each vehicle type, bus is two tiles */
 static const char **veh_src[V_TYPES] = {
     [V_RED]       = red_car,
     [V_BLUE]      = blue_car,
@@ -136,7 +135,7 @@ static const char **veh_src[V_TYPES] = {
 
 void vehicle_sprites_init(void) {
     for (int type = 0; type < V_TYPES; type++)
-        for (int d = 0; d < 2; d++)                      /* 0 = up, 1 = down (rotated 180) */
+        for (int d = 0; d < 2; d++)                
             rotate(veh_pix[type][d], veh_spr[type][d], veh_src[type], d * 2);
 }
 

@@ -1,4 +1,4 @@
-/* Neo Carlberg Map generation */
+/* Written by Neo Carlberg, Map generation */
 
 #include "world.h"
 
@@ -55,7 +55,7 @@ void draw_map(void) {
             draw_map_tile(col, row);
 }
 
-/* random int generator (an LCG) */
+/* random int generator */
 void world_seed(unsigned int s) { seed = s ? s : 1; }
 
 int random(int n) {

@@ -1,4 +1,4 @@
-/* Adam Wahren */
+/* Written by Adam Wahren */
 #ifndef VEHICLES_H
 #define VEHICLES_H
 

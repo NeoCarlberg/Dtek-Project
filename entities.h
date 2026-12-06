@@ -1,3 +1,4 @@
+/* Written by Adam Wahren */
 #ifndef ENTITIES_H
 #define ENTITIES_H
 
@@ -13,12 +14,12 @@
 #define V_TYPES      4
 
 extern const char *frog[16];
-extern const char *frog_dir[4][16];   /* frog rotated, index with FACE_* */
+extern const char *frog_dir[4][16];   
 extern const char *red_car[16];
 extern const char *blue_car[16];
 
 void sprites_init(void); 
 void vehicle_sprites_init(void);          
-void draw_vehicle(int type, int dir, int col, int row);  /* dir: +1 down, -1 up */
+void draw_vehicle(int type, int dir, int col, int row); 
 
 #endif

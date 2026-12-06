@@ -1,9 +1,10 @@
+/* Written by Neo Carlberg */
 #ifndef GRAPHICS_H
 #define GRAPHICS_H
 
 #define SCREEN_W 320
 #define SCREEN_H 240
-#define TILE     16          /* the grid is 20 x 15 squares */
+#define TILE     16         
 #define COLS     (SCREEN_W / TILE)
 #define ROWS     (SCREEN_H / TILE)
 #define BLACK    0x00

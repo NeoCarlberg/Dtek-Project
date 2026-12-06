@@ -1,3 +1,4 @@
+/* Written by Neo Carlberg */
 #include "graphics.h"
 
 static volatile unsigned char *vga = (volatile unsigned char *) 0x08000000;
@@ -73,14 +74,14 @@ static const Glyph font[] = {
 
 #define N_FONT (sizeof(font) / sizeof(font[0]))
 
-/* find the glyph for a character (0 for space and unknown characters) */
+/* find the glyph for a character, 0 for space and unknown characters */
 static const Glyph *find_glyph(char c) {
     for (unsigned i = 0; i < N_FONT; i++)
         if (font[i].c == c) return &font[i];
     return 0;
 }
 
-/* draw text at pixel (x, y); each font pixel becomes a scale x scale square */
+/* draw text at pixel (x, y), each font pixel becomes a scale x square */
 void draw_text(const char *s, int x, int y, int scale, unsigned char color) {
     for (; *s; s++, x += 6 * scale) {
         const Glyph *g = find_glyph(*s);
@@ -92,8 +93,9 @@ void draw_text(const char *s, int x, int y, int scale, unsigned char color) {
     }
 }
 
-/* black box (x 20..300) with centered text. Returns the box height,
-   so the next label can start at y + returned height and join the box. */
+/* black box with centered text. Returns the box height,
+ *so the next label can start at y + returned height 
+ */
 int draw_label(const char *s, int y, int scale, unsigned char color) {
     int n = 0;
     while (s[n]) n++;

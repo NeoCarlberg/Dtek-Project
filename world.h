@@ -1,4 +1,4 @@
-/* Neo Carlberg */
+/* Written by Neo Carlberg */
 #ifndef WORLD_H
 #define WORLD_H
 
