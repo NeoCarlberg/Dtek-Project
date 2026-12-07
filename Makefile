@@ -1,7 +1,7 @@
 # Makefile from the DTEK-V lab 3 template (see COPYING).
 # Changed by Neo Carlberg: added OPT (make OPT=-O0) for the performance analysis,
 # builds every .c and .S file in this folder,
-# and clean only removes *.elf.txt so it no longer deletes readme.txt.
+# and clean only removes build files (*.o, *.elf, *.bin, *.elf.txt).
 
 SOURCES ?= $(wildcard *.c *.S)
 OBJECTS ?= $(addsuffix .o, $(basename $(SOURCES)))
